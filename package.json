@@ -1,0 +1,46 @@
+{
+  "name": "@heyderekj/slide-select",
+  "version": "0.0.1",
+  "description": "Slide Select — a compact hybrid selector inspired by game menus. Shows the current choice, peeks at neighbors, and lets you roll through options in place.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": : {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "web-component",
+    "custom-element",
+    "selector",
+    "slide-select",
+    "ui-pattern",
+    "game-menu"
+  ],
+  "author": "Derek Castelli <heyderekj@gmail.com> (https://heyderekj.com)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/heyderekj/slide-select.git"
+  },
+  "bugs": {
+    "url": "https://github.com/heyderekj/slide-select/issues"
+  },
+  "homepage": "https://heyderekj.com/slideselect",
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  }
+}
