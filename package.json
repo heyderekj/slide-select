@@ -1,13 +1,13 @@
 {
   "name": "@heyderekj/slide-select",
   "version": "0.0.1",
-  "description": "Slide Select — a compact hybrid selector inspired by game menus. Shows the current choice, peeks at neighbors, and lets you roll through options in place.",
+  "description": "Slide Select is a compact hybrid selector inspired by game UI.",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": : {
+    "." : {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     }
@@ -23,12 +23,15 @@
     "prepublishOnly": "npm run build"
   },
   "keywords": [
+    "slide-select",
     "web-component",
     "custom-element",
     "selector",
-    "slide-select",
-    "ui-pattern",
-    "game-menu"
+    "ui-component",
+    "game-ui",
+    "hybrid-selector",
+    "typescript",
+    "frontend"
   ],
   "author": "Derek Castelli <heyderekj@gmail.com> (https://heyderekj.com)",
   "license": "MIT",
