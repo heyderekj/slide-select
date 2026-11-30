@@ -1,7 +1,6 @@
 # Slide Select
 
-A compact hybrid selector inspired by game menus.  
-Shows the current choice, peeks at neighbors, and lets you roll through options in place.
+Slide Select is a compact hybrid selector inspired by game UI.
 
 **Created by [Derek Castelli](https://heyderekj.com)**
 
