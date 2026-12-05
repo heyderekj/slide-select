@@ -299,7 +299,9 @@
 .ssc-word:has(> input:nth-of-type(15):checked) .ssc-list > label:nth-of-type(15)::before,
 .ssc-word:has(> input:nth-of-type(16):checked) .ssc-list > label:nth-of-type(16)::before { visibility: visible; }
 
-/* At its usual, a word hides until the sentence is pointed at or focused; Tab still reaches it */
+/* At its usual, a word hides until the sentence is pointed at or focused; Tab still reaches it.
+   A phone shows every word, as the component does, so a first tap never shifts what's under it. */
+@media (hover: hover) {
 .slide-select-css:not(:hover, :focus-within, .ssc-show-all) .ssc-word:not(.ssc-always, .ssc-view):has(> input[checked]:checked) {
   position: absolute;
   width: 1px;
@@ -307,7 +309,8 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-.slide-select-css:not(:hover, :focus-within, .ssc-show-all) .ssc-word:not(.ssc-always, .ssc-view):has(> input[checked]:checked) + .ssc-word::after { content: none; }
+  .slide-select-css:not(:hover, :focus-within, .ssc-show-all) .ssc-word:not(.ssc-always, .ssc-view):has(> input[checked]:checked) + .ssc-word::after { content: none; }
+}
 
 .slide-select-css:has(fieldset:disabled) { opacity: 0.5; pointer-events: none; }
 

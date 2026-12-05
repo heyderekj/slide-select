@@ -163,7 +163,7 @@ The same sentence, from radio buttons and one stylesheet, with no script at all.
 ```
 
 - Each choice is a radio, its label (`ssc-choice`), and an empty second label (`ssc-hit`). Whichever choice comes next lays its empty label over the word, so a press on the word steps on, and the last steps back to the first.
-- The radio with `checked` in the markup is the usual. A word at its usual hides until the sentence is pointed at or focused. `ssc-always` on a word keeps it showing, and `ssc-show-all` on the sentence keeps every word showing.
+- The radio with `checked` in the markup is the usual. A word at its usual hides until the sentence is pointed at or focused. `ssc-always` on a word keeps it showing, and `ssc-show-all` on the sentence keeps every word showing. On a phone, every word shows, as in the component.
 - A view word (`ssc-view`) opens every choice in a list instead. Give it a `<button class="ssc-open" popovertarget="…">` and a `<div class="ssc-list" popover>` of `<label for="…">` rows, in the same order as the radios, in place of the empty labels. The list sits under the word with anchor positioning, or in the middle of the screen where that isn't supported.
 - It takes the same `--slide-select-*` custom properties.
 
