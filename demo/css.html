@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slide Select, CSS only</title>
+<link rel="stylesheet" href="../src/slide-select.css">
+<style>
+  :root { color-scheme: light dark; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; }
+  body { max-width: 720px; margin: 48px auto; padding: 0 20px; line-height: 1.5; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h2 { font-size: 15px; margin: 40px 0 10px; }
+  p { color: GrayText; margin: 0 0 14px; font-size: 14px; }
+  .stage { display: grid; place-items: center; min-height: 110px; border-radius: 16px; background: color-mix(in srgb, CanvasText 3%, Canvas); }
+  output { display: block; margin-top: 10px; font: 12px/1.5 ui-monospace, monospace; color: GrayText; }
+</style>
+</head>
+<body>
+<h1>Slide Select, with no JavaScript</h1>
+<p>The same sentence, from radio buttons and <code>src/slide-select.css</code> alone. This page loads no script. Point at a word to see its neighbors peek, press a peek to roll to it, press the word to step on, or Tab in and use the arrow keys.</p>
+
+<h2>A filter bar</h2>
+<div class="stage">
+  <div class="slide-select-css" role="group" aria-label="Work filters">
+    <span class="ssc-lead">Work</span>
+    <fieldset class="ssc-word ssc-always">
+      <legend>Whose work</legend>
+      <input type="radio" name="whose" value="Everyone" id="whose-1" checked><label class="ssc-choice" for="whose-1">Everyone</label><label class="ssc-hit" for="whose-1"></label>
+      <input type="radio" name="whose" value="Mine" id="whose-2"><label class="ssc-choice" for="whose-2">Mine</label><label class="ssc-hit" for="whose-2"></label>
+      <input type="radio" name="whose" value="Sam's" id="whose-3"><label class="ssc-choice" for="whose-3">Sam's</label><label class="ssc-hit" for="whose-3"></label>
+      <input type="radio" name="whose" value="Unassigned" id="whose-4"><label class="ssc-choice" for="whose-4">Unassigned</label><label class="ssc-hit" for="whose-4"></label>
+    </fieldset>
+    <fieldset class="ssc-word">
+      <legend>Status</legend>
+      <input type="radio" name="status" value="Open" id="status-1" checked><label class="ssc-choice" for="status-1">Open</label><label class="ssc-hit" for="status-1"></label>
+      <input type="radio" name="status" value="Waiting on me" id="status-2"><label class="ssc-choice" for="status-2">Waiting on me</label><label class="ssc-hit" for="status-2"></label>
+      <input type="radio" name="status" value="Overdue" id="status-3"><label class="ssc-choice" for="status-3">Overdue</label><label class="ssc-hit" for="status-3"></label>
+      <input type="radio" name="status" value="Done" id="status-4"><label class="ssc-choice" for="status-4">Done</label><label class="ssc-hit" for="status-4"></label>
+      <input type="radio" name="status" value="Everything" id="status-5"><label class="ssc-choice" for="status-5">Everything</label><label class="ssc-hit" for="status-5"></label>
+    </fieldset>
+    <fieldset class="ssc-word">
+      <legend>Sort</legend>
+      <input type="radio" name="sort" value="Due date" id="sort-1" checked><label class="ssc-choice" for="sort-1">Due date</label><label class="ssc-hit" for="sort-1"></label>
+      <input type="radio" name="sort" value="Newest" id="sort-2"><label class="ssc-choice" for="sort-2">Newest</label><label class="ssc-hit" for="sort-2"></label>
+      <input type="radio" name="sort" value="Name" id="sort-3"><label class="ssc-choice" for="sort-3">Name</label><label class="ssc-hit" for="sort-3"></label>
+    </fieldset>
+  </div>
+</div>
+
+<h2>A view word, in a form</h2>
+<p>Press Latte for every drink in a list. Submit to see what the form sends.</p>
+<form class="stage" action="" method="get">
+  <div class="slide-select-css" role="group" aria-label="Coffee order">
+    <span class="ssc-lead">Order</span>
+    <fieldset class="ssc-word ssc-view">
+      <legend>Drink</legend>
+      <input type="radio" name="drink" value="Latte" id="drink-1" checked><label class="ssc-choice" for="drink-1">Latte</label>
+      <input type="radio" name="drink" value="Cortado" id="drink-2"><label class="ssc-choice" for="drink-2">Cortado</label>
+      <input type="radio" name="drink" value="Flat white" id="drink-3"><label class="ssc-choice" for="drink-3">Flat white</label>
+      <input type="radio" name="drink" value="Americano" id="drink-4"><label class="ssc-choice" for="drink-4">Americano</label>
+      <input type="radio" name="drink" value="Cappuccino" id="drink-5"><label class="ssc-choice" for="drink-5">Cappuccino</label>
+      <input type="radio" name="drink" value="Mocha" id="drink-6"><label class="ssc-choice" for="drink-6">Mocha</label>
+      <input type="radio" name="drink" value="Chai" id="drink-7"><label class="ssc-choice" for="drink-7">Chai</label>
+      <button type="button" class="ssc-open" popovertarget="drink-list" tabindex="-1" aria-label="Every drink"></button>
+      <div class="ssc-list" id="drink-list" popover>
+        <label for="drink-1">Latte</label>
+        <label for="drink-2">Cortado</label>
+        <label for="drink-3">Flat white</label>
+        <label for="drink-4">Americano</label>
+        <label for="drink-5">Cappuccino</label>
+        <label for="drink-6">Mocha</label>
+        <label for="drink-7">Chai</label>
+      </div>
+    </fieldset>
+    <fieldset class="ssc-word">
+      <legend>Size</legend>
+      <input type="radio" name="size" value="Small" id="size-1"><label class="ssc-choice" for="size-1">Small</label><label class="ssc-hit" for="size-1"></label>
+      <input type="radio" name="size" value="Regular" id="size-2" checked><label class="ssc-choice" for="size-2">Regular</label><label class="ssc-hit" for="size-2"></label>
+      <input type="radio" name="size" value="Large" id="size-3"><label class="ssc-choice" for="size-3">Large</label><label class="ssc-hit" for="size-3"></label>
+    </fieldset>
+    <fieldset class="ssc-word">
+      <legend>Milk</legend>
+      <input type="radio" name="milk" value="Whole" id="milk-1" checked><label class="ssc-choice" for="milk-1">Whole</label><label class="ssc-hit" for="milk-1"></label>
+      <input type="radio" name="milk" value="Oat" id="milk-2"><label class="ssc-choice" for="milk-2">Oat</label><label class="ssc-hit" for="milk-2"></label>
+      <input type="radio" name="milk" value="Skim" id="milk-3"><label class="ssc-choice" for="milk-3">Skim</label><label class="ssc-hit" for="milk-3"></label>
+      <input type="radio" name="milk" value="None" id="milk-4"><label class="ssc-choice" for="milk-4">None</label><label class="ssc-hit" for="milk-4"></label>
+    </fieldset>
+  </div>
+  <button>Submit</button>
+</form>
+</body>
+</html>

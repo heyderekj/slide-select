@@ -144,6 +144,35 @@ Colors default to `light-dark()` pairs, so they follow the page's `color-scheme`
 
 Match a state by naming both: `::part(word hot)`. The element also has a `:state(open)` custom state where the browser supports it.
 
+## Without JavaScript: `slide-select.css`
+
+The same sentence, from radio buttons and one stylesheet, with no script at all. Each word is a `<fieldset>` of radios, so it's a form like any other.
+
+```html
+<link rel="stylesheet" href="@heyderekj/slide-select/slide-select.css">
+
+<div class="slide-select-css" role="group" aria-label="Coffee order">
+  <span class="ssc-lead">Order</span>
+  <fieldset class="ssc-word">
+    <legend>Size</legend>
+    <input type="radio" name="size" value="small" id="size-1"><label class="ssc-choice" for="size-1">Small</label><label class="ssc-hit" for="size-1"></label>
+    <input type="radio" name="size" value="regular" id="size-2" checked><label class="ssc-choice" for="size-2">Regular</label><label class="ssc-hit" for="size-2"></label>
+    <input type="radio" name="size" value="large" id="size-3"><label class="ssc-choice" for="size-3">Large</label><label class="ssc-hit" for="size-3"></label>
+  </fieldset>
+</div>
+```
+
+- Each choice is a radio, its label (`ssc-choice`), and an empty second label (`ssc-hit`). Whichever choice comes next lays its empty label over the word, so a press on the word steps on, and the last steps back to the first.
+- The radio with `checked` in the markup is the usual. A word at its usual hides until the sentence is pointed at or focused. `ssc-always` on a word keeps it showing, and `ssc-show-all` on the sentence keeps every word showing. On a phone, every word shows, as in the component.
+- A view word (`ssc-view`) opens every choice in a list instead. Give it a `<button class="ssc-open" popovertarget="…">` and a `<div class="ssc-list" popover>` of `<label for="…">` rows, in the same order as the radios, in place of the empty labels. The list sits under the word with anchor positioning, or in the middle of the screen where that isn't supported.
+- It takes the same `--slide-select-*` custom properties.
+
+**What CSS keeps:** the pill, the chip, peeks after 150ms with their chevrons, rolling with the same 180ms ease, a lean as you press, press to step, press a peek, Tab and the arrow keys, hiding at the usual, the view list with its tick, and the form value.
+
+**What needs the component:** one swipe for one step, drag to scrub, a finger's fan, typing to jump, the 250ms settle and Esc to cancel, the pill easing to each word's width, closing the list on a pick, pins and your own order, and events of its own. Listen for the radios' `change` instead.
+
+The demo is at `/demo/css.html`.
+
 ## Develop
 
 ```sh
