@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>&lt;slide-select&gt; demo</title>
+<style>
+  :root { color-scheme: light dark; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; }
+  body { max-width: 720px; margin: 48px auto; padding: 0 20px; line-height: 1.5; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h2 { font-size: 15px; margin: 40px 0 10px; }
+  p { color: GrayText; margin: 0 0 14px; font-size: 14px; }
+  .stage { display: grid; place-items: center; min-height: 96px; border-radius: 16px; background: color-mix(in srgb, CanvasText 3%, Canvas); }
+  .log { margin-top: 10px; font: 12px/1.5 ui-monospace, monospace; color: GrayText; min-height: 3em; white-space: pre; }
+  /* Unstyled until defined: the selects show as plain selects without JavaScript. */
+  slide-select:not(:defined) { visibility: hidden; }
+
+  /* The styling API: brand orange */
+  .orange {
+    --slide-select-accent: #ea580c;
+    --slide-select-on-accent: #fff;
+    --slide-select-surface: light-dark(#fff7ed, #2a1d14);
+    --slide-select-border: light-dark(rgb(234 88 12 / 0.22), rgb(249 115 22 / 0.3));
+  }
+  .orange::part(word set) { color: light-dark(#9a3412, #fdba74); }
+  .orange::part(choice current usual) { text-decoration-color: #ea580c; }
+
+  .big { font-size: 26px; }
+  .scroll-box { height: 120px; overflow: auto; border: 1px dashed GrayText; border-radius: 12px; padding: 30px 20px; }
+</style>
+</head>
+<body>
+<h1>&lt;slide-select&gt;</h1>
+<p>A sentence of words; each word is a drum of choices you roll in place. Point at it, swipe, drag, press, or Tab in and use the arrow keys.</p>
+
+<h2>A filter bar</h2>
+<div class="stage">
+  <slide-select id="filters" label="Work filters">
+    <span slot="lead">Work</span>
+    <select name="whose" aria-label="Whose work" data-always>
+      <option selected>Everyone</option><option>Mine</option><option value="sam">Sam's</option><option>Unassigned</option>
+    </select>
+    <select name="status" aria-label="Status">
+      <option selected>Open</option><option>Waiting on me</option><option>Overdue</option><option>Done</option><option>Everything</option>
+    </select>
+    <select name="sort" aria-label="Sort">
+      <option selected>Due date</option><option>Newest</option><option>Name</option>
+    </select>
+  </slide-select>
+</div>
+<div class="log" id="log"></div>
+
+<h2>One word, in a form</h2>
+<form class="stage" id="form">
+  <slide-select name="speed" label="Playback speed">
+    <option>0.5×</option><option>0.75×</option><option selected>1×</option><option>1.25×</option><option>1.5×</option><option>1.75×</option><option>2×</option>
+  </slide-select>
+</form>
+
+<h2>A view word, styled orange</h2>
+<div class="stage">
+  <slide-select class="orange" label="Order">
+    <span slot="lead">Order</span>
+    <select name="drink" aria-label="Drink" data-view>
+      <option selected>Latte</option><option>Cortado</option><option>Flat white</option><option>Americano</option><option>Cappuccino</option><option>Mocha</option><option>Chai</option>
+    </select>
+    <select name="size" aria-label="Size">
+      <option>Small</option><option selected>Regular</option><option>Large</option>
+    </select>
+    <select name="milk" aria-label="Milk">
+      <option selected>Whole</option><option>Oat</option><option>Skim</option><option>None</option>
+    </select>
+  </slide-select>
+</div>
+
+<h2>At twice the size</h2>
+<div class="stage">
+  <slide-select class="big" label="Anatomy" show-all>
+    <select name="when" aria-label="When"><option>Today</option><option selected>This week</option><option>This month</option></select>
+  </slide-select>
+</div>
+
+<h2>Inside a scroll box</h2>
+<p>Scrolling the box over the pill keeps scrolling the box; a swipe that starts on a word rolls it.</p>
+<div class="scroll-box" id="box">
+  <slide-select id="inbox" label="In a box">
+    <select name="speed" aria-label="Speed" data-always><option>Slow</option><option selected>Normal</option><option>Fast</option></select>
+  </slide-select>
+  <div style="height: 300px"></div>
+</div>
+
+<script type="module">
+  import '../dist/index.js';
+  const log = document.getElementById('log');
+  const lines = [];
+  const say = (s) => { lines.unshift(s); log.textContent = lines.slice(0, 3).join('\n'); };
+  const f = document.getElementById('filters');
+  f.addEventListener('input', (e) => say(`input  ${e.detail.name} → ${e.detail.value} (${e.detail.how})`));
+  f.addEventListener('change', (e) => say(`change ${e.detail.name} = ${e.detail.value}`));
+</script>
+</body>
+</html>
