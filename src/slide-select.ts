@@ -31,6 +31,14 @@ export interface SlideSelectDetail {
   /** What moved it. */
   how: How;
 }
+/** `event.detail` of `order`: someone dragged or pinned a choice in a view word's list. */
+export interface SlideSelectOrderDetail {
+  name: string;
+  /** Every choice's value, in the new order, pins first. */
+  order: string[];
+  /** The values pinned above the line. */
+  pins: string[];
+}
 /** `event.detail` of `peek`: a pointer resting on a word opened its peeks. */
 export interface SlideSelectPeekDetail {
   name: string;
@@ -45,6 +53,11 @@ type Spec = {
   usual: string;
   view: boolean;
   always: boolean;
+  /**
+   * Where this view word keeps its visitor's own order and pins (localStorage), from `data-order`.
+   * Null: the list keeps the markup's order and can't be pinned.
+   */
+  order: string | null;
   /** The <select> it was read from, kept in step so a form submits it. */
   source: HTMLSelectElement | null;
 };
@@ -72,11 +85,21 @@ const mod = (a: number, n: number) => ((a % n) + n) % n;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const CHEV_UP = '<svg class="chev" part="chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 7.5 6 4.5l3 3"/></svg>';
 const CHEV_DOWN = '<svg class="chev" part="chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5l3-3"/></svg>';
+const PIN = '<svg class="pinmark" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 2h5l-.6 4.2L12 8.4v1.1H4V8.4l2.1-2.2zM8 9.5V14"/></svg>';
+const STORE = 'slide-select:order:';
+/** A row's drag waits for this much movement from a mouse, or this long held still from a finger. */
+const DRAG_GIVE = 4;
+const DRAG_HOLD = 260;
 const TICK = '<svg class="tick" part="check" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.4 5 8.8l4.5-5.6"/></svg>';
 const canPopover = typeof HTMLElement !== 'undefined' && 'popover' in HTMLElement.prototype;
 let uid = 0;
 
 type Word = Spec & {
+  /** The choices in the markup's order; `options` is them in the visitor's order. */
+  base: Choice[];
+  /** The visitor's order and pins, as kept. */
+  kept: string[];
+  pins: string[];
   /** What it says while rolling, before the choice settles. */
   shown: string | null;
   /** Where the wheel has turned to. It counts past the last choice rather than wrapping. */
@@ -111,10 +134,35 @@ type Hooks = {
   input: (w: Spec, how: How) => void;
   change: (w: Spec, how: How) => void;
   peek: (w: Spec) => void;
+  order: (w: Spec, pins: string[]) => void;
   toggle: (open: boolean) => void;
   showAll: () => boolean;
   disabled: () => boolean;
 };
+
+/* ---------- A view word's own order (Koati, 2026-12-04, 3F) ---------- */
+
+function load(key: string): { order: string[]; pins: string[] } | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(STORE + key) ?? 'null');
+    if (v && Array.isArray(v.order) && Array.isArray(v.pins)) return { order: v.order.map(String), pins: v.pins.map(String) };
+  } catch { /* storage blocked or garbled */ }
+  return null;
+}
+function save(key: string, order: string[], pins: string[]) {
+  try { localStorage.setItem(STORE + key, JSON.stringify({ order, pins })); } catch { /* storage blocked */ }
+}
+/** The choices in the visitor's order, pins first; choices the order doesn't know keep the markup's place at the end. */
+function arrange(w: Word) {
+  if (!w.order) { w.options = w.base; return; }
+  const values = w.base.map((o) => o.value);
+  const known = w.kept.filter((v, i) => values.includes(v) && w.kept.indexOf(v) === i);
+  const all = [...known, ...values.filter((v) => !known.includes(v))];
+  const pins = w.pins.filter((v) => values.includes(v));
+  w.pins = pins;
+  const seq = [...all.filter((v) => pins.includes(v)), ...all.filter((v) => !pins.includes(v))];
+  w.options = seq.map((v) => w.base.find((o) => o.value === v)!);
+}
 
 function mount(root: ShadowRoot, host: HTMLElement, specs: Spec[], label: string, hooks: Hooks): Core {
   const off = new AbortController();
@@ -173,6 +221,9 @@ function mount(root: ShadowRoot, host: HTMLElement, specs: Spec[], label: string
     pill.append(el);
     const w: Word = {
       ...spec,
+      base: spec.options,
+      kept: [],
+      pins: [],
       shown: null,
       turn: Math.max(0, spec.options.findIndex((o) => o.value === spec.value)),
       measured: 0,
@@ -189,6 +240,15 @@ function mount(root: ShadowRoot, host: HTMLElement, specs: Spec[], label: string
   });
   root.append(pill);
   readLead();
+  words.forEach((w) => {
+    if (!w.order) return;
+    const k = load(w.order);
+    if (!k) return;
+    w.kept = k.order;
+    w.pins = k.pins;
+    arrange(w);
+    w.turn = Math.max(0, w.options.findIndex((o) => o.value === w.value));
+  });
 
   const get = (key: string | null | undefined) => words.find((w) => w.key === key);
   const current = (w: Word) => w.shown ?? w.value;
@@ -209,7 +269,17 @@ function mount(root: ShadowRoot, host: HTMLElement, specs: Spec[], label: string
   let typed: { key: string; text: string; at: number } | null = null;
   let wheel: Wheel | null = null;
   /** The list a press on the view word opened. Its word shows no peeks while it's open. */
-  let listed: { key: string; el: HTMLElement; at: number; anchor: HTMLElement; keyboard: boolean } | null = null;
+  let listed: {
+    key: string;
+    el: HTMLElement;
+    at: number;
+    anchor: HTMLElement;
+    keyboard: boolean;
+    /** A row in hand: `on` once it moves (a mouse) or holds still long enough (a finger). */
+    drag: { value: string; id: number; y0: number; y: number; grab: number; top: number; row: number; on: boolean; order: string[]; timer: number | undefined } | null;
+    /** A drag just ended, so the click that follows isn't a pick. */
+    dragged: boolean;
+  } | null = null;
   let wasOpen = false;
   let pillWidth = 0;
 
@@ -466,26 +536,100 @@ function mount(root: ShadowRoot, host: HTMLElement, specs: Spec[], label: string
   }
 
   const lists = (w: Word | undefined): w is Word => !!w && w.view && w.options.length > 2;
+  /** The list's rows, in the order they show: while a row is dragged, where it would land. */
+  const rowsOf = (l: NonNullable<typeof listed>, w: Word) => l.drag?.order.map((v) => w.options.find((o) => o.value === v)!) ?? w.options;
   function drawList() {
     if (!listed) return;
     const l = listed;
     const w = get(l.key)!;
     const on = current(w);
+    const pinnable = !!w.order;
+    const rows = rowsOf(l, w);
+    const free = rows.find((o) => !w.pins.includes(o.value))?.value;
     l.el.setAttribute('aria-activedescendant', `${l.el.id}-${l.at}`);
-    l.el.innerHTML = w.options
-      .map((o, j) => {
-        const p = ['list-option', j === l.at ? 'active' : '', o.value === on ? 'selected' : ''].filter(Boolean).join(' ');
-        return `<div class="listrow${j === l.at ? ' is-at' : ''}${o.value === on ? ' is-on' : ''}" part="${p}" role="option" id="${l.el.id}-${j}" aria-selected="${o.value === on}" data-j="${j}">${TICK}<span>${esc(o.label)}</span></div>`;
-      })
-      .join('');
-    l.el.querySelector(`[data-j="${l.at}"]`)?.scrollIntoView?.({ block: 'nearest' });
+    l.el.classList.toggle('is-sorting', !!l.drag?.on);
+    l.el.innerHTML =
+      rows
+        .map((o, j) => {
+          const pinned = w.pins.includes(o.value);
+          const dragged = l.drag?.on && l.drag.value === o.value;
+          const p = ['list-option', j === l.at ? 'active' : '', o.value === on ? 'selected' : '', pinned ? 'pinned' : ''].filter(Boolean).join(' ');
+          // The first choice under the pins draws the line above it. While a row moves, the line waits.
+          const line = pinnable && !l.drag?.on && w.pins.length > 0 && o.value === free ? '<div class="listline" part="list-separator" role="separator" aria-hidden="true"></div>' : '';
+          const pin = pinnable
+            ? `<button type="button" class="pin${pinned ? ' is-pinned' : ''}" part="pin${pinned ? ' pinned' : ''}" tabindex="-1" aria-pressed="${pinned}" aria-label="${esc(pinned ? `Unpin ${o.label}` : `Pin ${o.label} to the top`)}" data-pin="${esc(o.value)}">${PIN}</button>`
+            : '';
+          const cls = ['listrow', j === l.at ? 'is-at' : '', o.value === on ? 'is-on' : '', pinnable ? 'is-sortable' : '', dragged ? 'is-dragging' : ''].filter(Boolean).join(' ');
+          return `${line}<div class="${cls}" part="${p}" role="option" id="${l.el.id}-${j}" aria-selected="${o.value === on}" data-j="${j}" data-v="${esc(o.value)}">${TICK}<span class="listlabel">${esc(o.label)}</span>${pin}</div>`;
+        })
+        .join('') + (pinnable ? '<p class="listhint" part="list-hint">Drag to reorder · pin to keep on top</p>' : '');
+    if (l.drag?.on) placeDragged();
+    else l.el.querySelector(`[data-j="${l.at}"]`)?.scrollIntoView?.({ block: 'nearest' });
   }
+  /** Keep the row in hand under the pointer, wherever its slot is now. */
+  function placeDragged() {
+    const d = listed?.drag;
+    if (!listed || !d?.on) return;
+    const el = listed.el.querySelector<HTMLElement>('.is-dragging');
+    if (!el) return;
+    el.style.transform = '';
+    const slot = el.getBoundingClientRect().top;
+    el.style.transform = `translateY(${d.y - d.grab - slot}px)`;
+  }
+
+  /** Keep a visitor's order and pins, and roll in it from now on. */
+  function keep(w: Word, order: string[], pins: string[]) {
+    if (!w.order) return;
+    const at = listed?.key === w.key ? w.options[listed.at]?.value : undefined;
+    w.kept = order;
+    w.pins = pins;
+    arrange(w);
+    save(w.order, w.options.map((o) => o.value), w.pins);
+    w.turn = indexOf(w);
+    w.rows.forEach((r) => r.remove());
+    w.rows.clear();
+    if (listed && at !== undefined) listed.at = Math.max(0, w.options.findIndex((o) => o.value === at));
+    draw();
+    drawList();
+    hooks.order(asSpec(w), [...w.pins]);
+  }
+  function togglePin(w: Word, v: string) {
+    const values = w.options.map((o) => o.value);
+    const pinned = values.filter((x) => w.pins.includes(x));
+    const rest = values.filter((x) => !w.pins.includes(x));
+    if (w.pins.includes(v)) keep(w, [...pinned.filter((x) => x !== v), v, ...rest], pinned.filter((x) => x !== v));
+    else keep(w, [...pinned, v, ...rest.filter((x) => x !== v)], [...pinned, v]);
+  }
+  /** Move a choice to `to`. Above the line pins it; below unpins it; a pin dropped just under the last pin stays pinned. */
+  function moveTo(w: Word, v: string, to: number) {
+    const values = w.options.map((o) => o.value).filter((x) => x !== v);
+    to = Math.max(0, Math.min(values.length, to));
+    const order = [...values.slice(0, to), v, ...values.slice(to)];
+    const was = w.pins.includes(v);
+    const others = w.pins.filter((x) => x !== v).length;
+    const pinned = to < others || (was && to === others);
+    keep(w, order, [...order.filter((x) => x !== v && w.pins.includes(x)), ...(pinned ? [v] : [])]);
+  }
+
   function closeList(refocus = false) {
     if (!listed) return;
     const l = listed;
+    if (l.drag) stop(l.drag.timer);
     listed = null;
     l.el.remove();
     if (refocus) l.anchor.focus({ preventScroll: true });
+    else {
+      // The list sits in the top layer, so when it goes the pill gets no leave: the first move off it closes it.
+      const away = (e: PointerEvent) => {
+        document.removeEventListener('pointermove', away);
+        if (!e.composedPath().includes(pill)) {
+          stop(hoverTimer);
+          hover = { open: false, key: null };
+          draw();
+        }
+      };
+      document.addEventListener('pointermove', away, { signal });
+    }
     draw();
   }
   function pickFromList(j: number) {
@@ -512,23 +656,122 @@ function mount(root: ShadowRoot, host: HTMLElement, specs: Spec[], label: string
     el.setAttribute('role', 'listbox');
     el.setAttribute('aria-label', w.label);
     el.tabIndex = -1;
-    placeUnder(el, box, Math.max(200, box.width + 24), 6);
-    listed = { key, el, at: indexOf(w), anchor: w.el, keyboard };
+    placeUnder(el, box, Math.max(248, box.width + 24), 6);
+    listed = { key, el, at: indexOf(w), anchor: w.el, keyboard, drag: null, dragged: false };
     popOut(el);
     drawList();
     el.focus({ preventScroll: true });
+    const rowAt = (e: Event) => (e.target as Element).closest<HTMLElement>('[data-j]');
     el.addEventListener('pointermove', (e) => {
-      const j = (e.target as Element).closest<HTMLElement>('[data-j]')?.dataset.j;
-      if (j !== undefined && listed && +j !== listed.at) { listed.at = +j; drawList(); }
+      const l = listed;
+      if (!l) return;
+      const d = l.drag;
+      if (d && d.id === e.pointerId) {
+        if (!d.on) {
+          if (Math.abs(e.clientY - d.y0) <= DRAG_GIVE) return;
+          // A finger that moves before it has held still is scrolling the list, not dragging.
+          if (e.pointerType === 'touch') { stop(d.timer); l.drag = null; return; }
+          startDrag();
+        }
+        d.y = e.clientY;
+        sortTo(e.clientY);
+        return;
+      }
+      const j = rowAt(e)?.dataset.j;
+      if (j !== undefined && +j !== l.at) { l.at = +j; drawList(); }
     });
+    const startDrag = () => {
+      const l = listed;
+      const d = l?.drag;
+      if (!l || !d || d.on) return;
+      d.on = true;
+      l.dragged = true;
+      try { el.setPointerCapture(d.id); } catch { /* the pointer is gone */ }
+      navigator.vibrate?.(4);
+      drawList();
+      const first = el.querySelector<HTMLElement>('.listrow');
+      d.top = first?.getBoundingClientRect().top ?? 0;
+      d.row = first?.offsetHeight || 34;
+      placeDragged();
+    };
+    const sortTo = (y: number) => {
+      const l = listed;
+      const d = l?.drag;
+      if (!l || !d?.on) return;
+      const n = d.order.length;
+      const to = Math.max(0, Math.min(n - 1, Math.round((y - d.grab - d.top) / d.row)));
+      const from = d.order.indexOf(d.value);
+      if (to !== from) {
+        d.order.splice(from, 1);
+        d.order.splice(to, 0, d.value);
+        l.at = to;
+        drawList();
+      } else placeDragged();
+    };
+    const drop = (e: PointerEvent) => {
+      const l = listed;
+      const d = l?.drag;
+      if (!l || !d || d.id !== e.pointerId) return;
+      stop(d.timer);
+      l.drag = null;
+      if (!d.on) return;
+      const w = get(l.key)!;
+      moveTo(w, d.value, d.order.indexOf(d.value));
+      // The click that ends a drag isn't a pick.
+      later(() => { if (listed) listed.dragged = false; }, 0);
+    };
+    el.addEventListener('pointerdown', (e) => {
+      const l = listed;
+      const row = rowAt(e);
+      if (!l || !row || e.button > 0 || !get(l.key)?.order || (e.target as Element).closest('[data-pin]')) return;
+      const w = get(l.key)!;
+      l.dragged = false;
+      l.drag = {
+        value: row.dataset.v ?? '',
+        id: e.pointerId,
+        y0: e.clientY,
+        y: e.clientY,
+        grab: e.clientY - row.getBoundingClientRect().top,
+        top: 0,
+        row: 0,
+        on: false,
+        order: w.options.map((o) => o.value),
+        timer: e.pointerType === 'touch' ? later(startDrag, DRAG_HOLD) : undefined,
+      };
+    });
+    el.addEventListener('pointerup', drop);
+    el.addEventListener('pointercancel', (e) => {
+      const l = listed;
+      if (!l?.drag || l.drag.id !== e.pointerId) return;
+      stop(l.drag.timer);
+      l.drag = null;
+      drawList();
+    });
+    // While a finger drags a row, the list doesn't scroll under it.
+    el.addEventListener('touchmove', (e) => { if (listed?.drag?.on) e.preventDefault(); }, { passive: false });
     el.addEventListener('click', (e) => {
-      const j = (e.target as Element).closest<HTMLElement>('[data-j]')?.dataset.j;
+      const l = listed;
+      if (!l) return;
+      const w = get(l.key)!;
+      const pin = (e.target as Element).closest<HTMLElement>('[data-pin]');
+      if (pin) {
+        e.stopPropagation();
+        togglePin(w, pin.dataset.pin ?? '');
+        return;
+      }
+      if (l.dragged) { l.dragged = false; return; }
+      const j = rowAt(e)?.dataset.j;
       if (j !== undefined) pickFromList(+j);
     });
     el.addEventListener('keydown', (e) => {
       if (!listed) return;
       const n = w.options.length;
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { listed.at = mod(listed.at + (e.key === 'ArrowDown' ? 1 : -1), n); drawList(); }
+      // ⌥↑ ⌥↓ move the active choice, as a drag would.
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.altKey && w.order) {
+        const v = w.options[listed.at]?.value;
+        if (v !== undefined) moveTo(w, v, listed.at + (e.key === 'ArrowDown' ? 1 : -1));
+      }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { listed.at = mod(listed.at + (e.key === 'ArrowDown' ? 1 : -1), n); drawList(); }
       else if (e.key === 'Home') { listed.at = 0; drawList(); }
       else if (e.key === 'End') { listed.at = n - 1; drawList(); }
       else if (e.key === 'Enter' || e.key === ' ') pickFromList(listed.at);
@@ -887,7 +1130,9 @@ function mount(root: ShadowRoot, host: HTMLElement, specs: Spec[], label: string
       const w = get(key);
       if (!w) return;
       stop(w.commit);
-      w.options = options;
+      w.base = options;
+      arrange(w);
+      options = w.options;
       w.usual = usual;
       w.value = value;
       w.shown = null;
@@ -939,11 +1184,14 @@ const usualOf = (parent: ParentNode, options: Choice[]) =>
  * The option marked `selected` is the word's usual (where `Home` and `reset()` take it); a word at its
  * usual hides until the sentence is pointed at, unless the select has `data-always` or `data-view`
  * or the element has `show-all`. A `data-view` word names where you are: it always shows, and a press
- * opens every choice in a list.
+ * opens every choice in a list. Give it `data-order` (a key, else its name) too and the visitor can drag
+ * that list into their own order and pin choices above a line; the roll follows it, and it's kept in
+ * localStorage under `slide-select:order:<key>`.
  *
  * @fires input - Each time a word moves, settled or not. `detail: { name, value, label, how }`.
  * @fires change - Once a word's choice settles. `detail: { name, value, label, how }`.
  * @fires peek - A pointer resting on a word opened its peeks. `detail: { name, value }`.
+ * @fires order - A visitor dragged or pinned a choice in a `data-order` list. `detail: { name, order, pins }`.
  * @fires toggle - The sentence opened or closed (pointed at, focused or held). Read `open`.
  *
  * @csspart base - The pill.
@@ -959,8 +1207,11 @@ const usualOf = (parent: ParentNode, options: Choice[]) =>
  * @csspart track - The track of `position` (6 choices or more).
  * @csspart thumb - Where you are on the track.
  * @csspart list - Every choice of a view word, after a press.
- * @csspart list-option - A row of the list. With `active` and `selected`.
+ * @csspart list-option - A row of the list. With `active`, `selected` and `pinned`.
  * @csspart check - The tick on the selected row of the list.
+ * @csspart pin - A row's pin, in a `data-order` list. With `pinned`.
+ * @csspart list-separator - The line under the pins.
+ * @csspart list-hint - "Drag to reorder · pin to keep on top".
  * @csspart fan - A finger's list, while it's down.
  * @csspart fan-option - A row of the fan. With `active` and `selected`.
  *
@@ -1048,6 +1299,7 @@ export class SlideSelectElement extends HTMLElement {
           usual: usualOf(s, options),
           view: s.hasAttribute('data-view'),
           always: s.hasAttribute('data-always'),
+          order: s.hasAttribute('data-order') ? s.getAttribute('data-order') || s.name || s.id || null : null,
           source: s,
         };
       });
@@ -1064,6 +1316,7 @@ export class SlideSelectElement extends HTMLElement {
       usual,
       view: this.hasAttribute('data-view'),
       always: true,
+      order: this.hasAttribute('data-order') ? this.getAttribute('data-order') || this.getAttribute('name') || null : null,
       source: null,
     }];
   }
@@ -1085,7 +1338,7 @@ export class SlideSelectElement extends HTMLElement {
   #update() {
     const next = this.#read();
     const prev = this.#specs;
-    const same = this.#core && this.#builtLabel === this.#label() && next.length === prev.length && next.every((s, i) => s.key === prev[i].key && s.label === prev[i].label && s.view === prev[i].view && s.always === prev[i].always);
+    const same = this.#core && this.#builtLabel === this.#label() && next.length === prev.length && next.every((s, i) => s.key === prev[i].key && s.label === prev[i].label && s.view === prev[i].view && s.always === prev[i].always && s.order === prev[i].order);
     if (!same) {
       this.#build(next);
       return;
@@ -1121,6 +1374,9 @@ export class SlideSelectElement extends HTMLElement {
       },
       peek: (w) => {
         this.dispatchEvent(new CustomEvent<SlideSelectPeekDetail>('peek', { bubbles: true, detail: { name: w.key, value: w.value } }));
+      },
+      order: (w, pins) => {
+        this.dispatchEvent(new CustomEvent<SlideSelectOrderDetail>('order', { bubbles: true, detail: { name: w.key, order: w.options.map((o) => o.value), pins } }));
       },
       toggle: (open) => {
         this.#open = open;
@@ -1278,5 +1534,6 @@ declare global {
   }
   interface HTMLElementEventMap {
     peek: CustomEvent<SlideSelectPeekDetail>;
+    order: CustomEvent<SlideSelectOrderDetail>;
   }
 }

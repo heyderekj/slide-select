@@ -111,7 +111,7 @@ export const styles = /* css */ `
   color: var(--_ink);
   font-size: 14px;
   font-family: inherit;
-  box-shadow: 0 18px 40px -14px rgb(0 0 0 / 0.35), 0 0 0 1px var(--_border);
+  box-shadow: 0 24px 48px -16px rgb(0 0 0 / 0.45), 0 0 0 1px var(--_border);
   outline: none;
   transform-origin: top left;
   animation: pop 150ms var(--_ease) both;
@@ -122,6 +122,20 @@ export const styles = /* css */ `
 .listrow.is-at { background: color-mix(in srgb, var(--_ink) 7%, transparent); }
 .tick { width: 12px; height: 12px; flex: none; fill: none; stroke: var(--_accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; visibility: hidden; }
 .listrow.is-on .tick { visibility: visible; }
+.listlabel { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.listrow.is-sortable { position: relative; min-height: 34px; padding-block: 4px; padding-inline-end: 4px; user-select: none; -webkit-user-select: none; touch-action: pan-y; }
+.listrow.is-dragging { z-index: 1; background: var(--_raised); color: var(--_ink); box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.4), 0 0 0 1px var(--_border); cursor: grabbing; }
+.list.is-sorting { cursor: grabbing; }
+.list.is-sorting .listrow:not(.is-dragging) { transition: none; }
+.pin { display: grid; place-items: center; width: 26px; height: 26px; flex: none; margin: 0; padding: 0; border: 0; border-radius: 7px; background: none; color: color-mix(in srgb, var(--_ink) 55%, transparent); cursor: pointer; opacity: 0; transition: opacity 100ms; }
+.pin:hover { color: var(--_ink); background: color-mix(in srgb, var(--_ink) 7%, transparent); }
+.listrow.is-at .pin, .pin.is-pinned { opacity: 1; }
+.pin.is-pinned { color: var(--_accent); }
+.pinmark { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.pin.is-pinned .pinmark { fill: currentColor; }
+@media (pointer: coarse) { .pin { opacity: 1; } }
+.listline { height: 1px; margin: 4px 10px; background: var(--_border); }
+.listhint { margin: 4px 0 0; padding: 8px 10px 4px; border-top: 1px solid var(--_border); font-size: 12px; white-space: nowrap; color: color-mix(in srgb, var(--_ink) 55%, transparent); }
 .fanrow { display: flex; align-items: center; padding: 0 12px; border-radius: 12px; font-size: 15px; font-weight: 500; color: color-mix(in srgb, var(--_ink) 70%, transparent); white-space: nowrap; transition: background 100ms, color 100ms; }
 .fanrow.is-on { font-weight: 650; color: var(--_ink); }
 .fanrow.is-at { background: var(--_accent); color: var(--_on-accent); }
