@@ -1,0 +1,317 @@
+/*
+ * Slide Select, with no JavaScript: slide-select.css
+ *
+ * The same sentence as <slide-select>, built from radio buttons and CSS alone. Point at a word and
+ * the choices before and after it peek above and below; press a peek to roll to it. Tab moves
+ * between words and the arrow keys roll the one you're on. It's a form like any other: each word is
+ * a radio group, so it submits without a script.
+ *
+ * What it can't do without a script: one swipe for one step, drag to scrub, typing to jump, the
+ * settle before a change, the list a view word opens, pins, and events of its own (listen for the
+ * radios' `change`).
+ *
+ *   <div class="slide-select-css" role="group" aria-label="Coffee order">
+ *     <span class="ssc-lead">Order</span>
+ *     <fieldset class="ssc-word">
+ *       <legend>Size</legend>
+ *       <input type="radio" name="size" value="small" id="size-1"><label class="ssc-choice" for="size-1">Small</label><label class="ssc-hit" for="size-1"></label>
+ *       <input type="radio" name="size" value="regular" id="size-2" checked><label class="ssc-choice" for="size-2">Regular</label><label class="ssc-hit" for="size-2"></label>
+ *       …
+ *     </fieldset>
+ *   </div>
+ *
+ * Each choice is a radio, its label, and an empty second label: whichever choice is next lays its
+ * empty label over the word, so a press on the word steps to it (and the last steps to the first).
+ *
+ * A view word (`ssc-view`) opens every choice in a list instead: put a `<button class="ssc-open"
+ * popovertarget="…">` and a `<div class="ssc-list" popover>` of `<label for="…">` rows in it, in the
+ * same order as the radios, in place of the empty labels. Up to 16 choices get the list's tick.
+ *
+ * The choice with `checked` in the markup is the word's usual. A word at its usual hides until the
+ * sentence is pointed at or focused, unless it has `ssc-always` or the sentence has `ssc-show-all`.
+ * It takes the component's `--slide-select-*` custom properties.
+ */
+
+.slide-select-css {
+  --_ink: var(--slide-select-ink, light-dark(#1d1b18, #f2efea));
+  --_muted: var(--slide-select-muted, light-dark(#6c6760, #a39d95));
+  --_surface: var(--slide-select-surface, light-dark(#f3f2f0, #252320));
+  --_raised: var(--slide-select-raised, light-dark(#ffffff, #33302c));
+  --_border: var(--slide-select-border, light-dark(rgb(0 0 0 / 0.09), rgb(255 255 255 / 0.1)));
+  --_shadow: var(--slide-select-shadow, 0 1px 2px rgb(0 0 0 / 0.06));
+  --_accent: var(--slide-select-accent, var(--_ink));
+  --_radius: var(--slide-select-radius, 12px);
+  --_chip-radius: var(--slide-select-chip-radius, 6px);
+  --_ease: var(--slide-select-ease, cubic-bezier(0.25, 1, 0.5, 1));
+  --_duration: var(--slide-select-duration, 180ms);
+  --_focus: var(--slide-select-focus-ring, var(--_accent));
+  /* 18px between the drum's rows at 14px type, and peeks at 12px */
+  --_row: 1.2857em;
+  --_peek: 0.857;
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 2.2857em;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 0.7143em;
+  border: 0;
+  border-radius: var(--_radius);
+  background: var(--_surface);
+  box-shadow: 0 0 0 1px var(--_border), var(--_shadow);
+  color: var(--_ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: middle;
+  -webkit-tap-highlight-color: transparent;
+}
+.slide-select-css *,
+.slide-select-css *::before,
+.slide-select-css *::after { box-sizing: border-box; }
+
+/* What leads: a name, then a hairline */
+.ssc-lead { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; }
+.ssc-lead::after { content: ''; width: 1px; height: 1.1429em; margin: 0 2px 0 4px; background: color-mix(in srgb, var(--_ink) 15%, transparent); }
+
+/* A word: a radio group whose checked choice shows, the rest waiting above and below */
+.ssc-word {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 0;
+  height: 1.5714em;
+  margin: 0 -0.4286em;
+  padding: 0 0.4286em;
+  border: 0;
+  border-radius: var(--_chip-radius);
+  color: var(--_muted);
+  isolation: isolate;
+  anchor-scope: all;
+}
+.ssc-word > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; padding: 0; }
+/* The radios stay for Tab, the arrow keys and the form, out of sight */
+.ssc-word > input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+/* After the lead's hairline, the first word keeps clear of it */
+.ssc-lead + .ssc-word { margin-left: calc(-0.4286em + 4px); }
+/* The dot between words */
+.ssc-word + .ssc-word { margin-left: calc(-0.4286em + 12px); }
+.ssc-word + .ssc-word::after { content: '·'; position: absolute; left: calc(0.4286em - 9px); top: 50%; translate: -50% -50%; color: color-mix(in srgb, var(--_muted) 70%, transparent); pointer-events: none; }
+/* The raised chip behind the word you're on */
+.ssc-word::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--_chip-radius);
+  background: var(--_raised);
+  box-shadow: 0 0 0 1px var(--_border), 0 2px 6px -2px rgb(0 0 0 / 0.18);
+  opacity: 0;
+  transition: opacity 150ms;
+}
+
+/* The drum: every choice waits where the roll would find it */
+.ssc-choice {
+  position: absolute;
+  top: 50%;
+  left: 0.4286em;
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+  transform-origin: left center;
+  translate: 0 -50%;
+  visibility: hidden;
+  opacity: 0;
+  cursor: pointer;
+  transition:
+    transform var(--_duration) var(--_ease),
+    opacity var(--_duration) var(--_ease),
+    color var(--_duration) var(--_ease),
+    translate var(--_duration) var(--_ease),
+    visibility 0s linear var(--_duration);
+}
+/* Where the word is: in the flow, so the pill fits what it says */
+.ssc-word > input:checked + .ssc-choice {
+  position: relative;
+  top: auto;
+  left: auto;
+  translate: none;
+  transform: none;
+  visibility: visible;
+  opacity: 1;
+  transition-delay: 0s;
+}
+/* The choices before it sit above, the ones after below, and the nearest two peek */
+.ssc-choice:has(~ input:checked) { transform: translateY(calc(var(--_row) * -2)) scale(var(--_peek)); }
+.ssc-word > input:checked + .ssc-choice ~ .ssc-choice { transform: translateY(calc(var(--_row) * 2)) scale(var(--_peek)); }
+.ssc-choice:is(:has(+ input:checked), :has(+ .ssc-hit + input:checked)) { transform: translateY(calc(var(--_row) * -1)) scale(var(--_peek)); }
+.ssc-word > input:checked + .ssc-choice + input + .ssc-choice,
+.ssc-word > input:checked + .ssc-choice + .ssc-hit + input + .ssc-choice { transform: translateY(var(--_row)) scale(var(--_peek)); }
+
+/* Away from its usual, a word reads as set; its usual is underlined while it peeks */
+.ssc-word:not(:has(> input[checked]:checked)) > input:checked + .ssc-choice { color: var(--_ink); font-weight: 600; }
+.ssc-word > input[checked]:not(:checked) + .ssc-choice { text-decoration: underline dotted color-mix(in srgb, var(--_muted) 60%, transparent); text-underline-offset: 4px; }
+
+/* Pointed at (after 150ms, so passing over doesn't flicker) or focused: the chip and the peeks */
+.ssc-word:is(:hover, :focus-within) { z-index: 10; }
+.ssc-word:is(:hover, :focus-within)::before { opacity: 1; transition-delay: 150ms; }
+.ssc-word:focus-within::before { transition-delay: 0s; }
+.ssc-word:is(:hover, :focus-within) > .ssc-choice:is(:has(+ input:checked), :has(+ .ssc-hit + input:checked)),
+.ssc-word:is(:hover, :focus-within) > input:checked + .ssc-choice + input + .ssc-choice,
+.ssc-word:is(:hover, :focus-within) > input:checked + .ssc-choice + .ssc-hit + input + .ssc-choice {
+  visibility: visible;
+  opacity: 1;
+  transition-delay: 0s, 150ms, 0s, 0s, 0s;
+}
+.ssc-word:focus-within > .ssc-choice { transition-delay: 0s !important; }
+.ssc-word > .ssc-choice:not(input:checked + .ssc-choice):hover { color: var(--_ink); }
+/* A chevron beside each peek, pointing the way it rolls */
+.ssc-choice::after {
+  content: '';
+  width: 0.8571em;
+  height: 0.8571em;
+  margin-left: 0.2em;
+  background: currentColor;
+  -webkit-mask: var(--_chev) center / contain no-repeat;
+  mask: var(--_chev) center / contain no-repeat;
+  display: none;
+}
+.ssc-choice:is(:has(+ input:checked), :has(+ .ssc-hit + input:checked))::after { display: block; --_chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7.5 6 4.5l3 3'/%3E%3C/svg%3E"); }
+.ssc-word > input:checked + .ssc-choice + input + .ssc-choice::after,
+.ssc-word > input:checked + .ssc-choice + .ssc-hit + input + .ssc-choice::after { display: block; --_chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5l3-3'/%3E%3C/svg%3E"); }
+
+/* A press on the word steps on: the next choice lays its empty label over the word */
+.ssc-hit { display: none; }
+.ssc-word > input:checked + .ssc-choice + .ssc-hit + input + .ssc-choice + .ssc-hit,
+.ssc-word:has(> input:last-of-type:checked) > input:first-of-type + .ssc-choice + .ssc-hit {
+  display: block;
+  position: absolute;
+  inset: 0 -0.3em;
+  z-index: 2;
+  cursor: ns-resize;
+  -webkit-tap-highlight-color: transparent;
+}
+/* As you press, the word leans toward the next choice, as a swipe leans it */
+.ssc-word:has(> .ssc-hit:active) > input:checked + .ssc-choice { translate: 0 calc(var(--_row) * -0.28); opacity: 0.55; }
+.ssc-word:has(> .ssc-hit:active) > input:checked + .ssc-choice + .ssc-hit + input + .ssc-choice { transform: translateY(calc(var(--_row) * 0.72)) scale(calc((1 + var(--_peek)) / 2)); }
+
+.ssc-word:has(> input:focus-visible) { outline: 2px solid var(--_focus); outline-offset: 3px; }
+
+/* A view word: a press opens every choice under it, and its peeks step aside while the list is open */
+.ssc-word:has(.ssc-list:popover-open) > .ssc-choice:not(input:checked + .ssc-choice) { visibility: hidden !important; opacity: 0 !important; }
+.ssc-open {
+  position: absolute;
+  inset: 0 -0.3em;
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  anchor-name: --ssc-word;
+  -webkit-tap-highlight-color: transparent;
+}
+.ssc-list {
+  inset: auto;
+  margin: 6px 0 0 -4px;
+  min-width: 15.5em;
+  max-height: min(60vh, 420px);
+  padding: 4px;
+  overflow: auto;
+  border: 0;
+  border-radius: 14px;
+  background: var(--_raised);
+  color: var(--_ink);
+  font: inherit;
+  font-size: 14px;
+  box-shadow: 0 24px 48px -16px rgb(0 0 0 / 0.45), 0 0 0 1px var(--_border);
+  position-anchor: --ssc-word;
+  top: anchor(bottom);
+  left: anchor(left);
+  position-try-fallbacks: flip-block, flip-inline;
+  opacity: 0;
+  transform: translateY(-4px) scale(0.96);
+  transform-origin: top left;
+  transition: opacity 150ms var(--_ease), transform 150ms var(--_ease), overlay 150ms allow-discrete, display 150ms allow-discrete;
+}
+.ssc-list:popover-open { opacity: 1; transform: none; }
+@starting-style { .ssc-list:popover-open { opacity: 0; transform: translateY(-4px) scale(0.96); } }
+@supports not (position-anchor: --a) {
+  /* Without anchor positioning, the list opens in the middle of the screen */
+  .ssc-list { inset: 0; margin: auto; height: fit-content; }
+}
+.ssc-list > label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px 7px 8px;
+  border-radius: 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--_ink) 75%, transparent);
+}
+.ssc-list > label:hover { background: color-mix(in srgb, var(--_ink) 7%, transparent); }
+.ssc-list > label::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  flex: none;
+  background: var(--_accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.4 5 8.8l4.5-5.6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.4 5 8.8l4.5-5.6'/%3E%3C/svg%3E") center / contain no-repeat;
+  visibility: hidden;
+}
+/* The list's tick on the word's choice */
+.ssc-word:has(> input:nth-of-type(1):checked) .ssc-list > label:nth-of-type(1),
+.ssc-word:has(> input:nth-of-type(2):checked) .ssc-list > label:nth-of-type(2),
+.ssc-word:has(> input:nth-of-type(3):checked) .ssc-list > label:nth-of-type(3),
+.ssc-word:has(> input:nth-of-type(4):checked) .ssc-list > label:nth-of-type(4),
+.ssc-word:has(> input:nth-of-type(5):checked) .ssc-list > label:nth-of-type(5),
+.ssc-word:has(> input:nth-of-type(6):checked) .ssc-list > label:nth-of-type(6),
+.ssc-word:has(> input:nth-of-type(7):checked) .ssc-list > label:nth-of-type(7),
+.ssc-word:has(> input:nth-of-type(8):checked) .ssc-list > label:nth-of-type(8),
+.ssc-word:has(> input:nth-of-type(9):checked) .ssc-list > label:nth-of-type(9),
+.ssc-word:has(> input:nth-of-type(10):checked) .ssc-list > label:nth-of-type(10),
+.ssc-word:has(> input:nth-of-type(11):checked) .ssc-list > label:nth-of-type(11),
+.ssc-word:has(> input:nth-of-type(12):checked) .ssc-list > label:nth-of-type(12),
+.ssc-word:has(> input:nth-of-type(13):checked) .ssc-list > label:nth-of-type(13),
+.ssc-word:has(> input:nth-of-type(14):checked) .ssc-list > label:nth-of-type(14),
+.ssc-word:has(> input:nth-of-type(15):checked) .ssc-list > label:nth-of-type(15),
+.ssc-word:has(> input:nth-of-type(16):checked) .ssc-list > label:nth-of-type(16) { color: var(--_ink); font-weight: 600; }
+.ssc-word:has(> input:nth-of-type(1):checked) .ssc-list > label:nth-of-type(1)::before,
+.ssc-word:has(> input:nth-of-type(2):checked) .ssc-list > label:nth-of-type(2)::before,
+.ssc-word:has(> input:nth-of-type(3):checked) .ssc-list > label:nth-of-type(3)::before,
+.ssc-word:has(> input:nth-of-type(4):checked) .ssc-list > label:nth-of-type(4)::before,
+.ssc-word:has(> input:nth-of-type(5):checked) .ssc-list > label:nth-of-type(5)::before,
+.ssc-word:has(> input:nth-of-type(6):checked) .ssc-list > label:nth-of-type(6)::before,
+.ssc-word:has(> input:nth-of-type(7):checked) .ssc-list > label:nth-of-type(7)::before,
+.ssc-word:has(> input:nth-of-type(8):checked) .ssc-list > label:nth-of-type(8)::before,
+.ssc-word:has(> input:nth-of-type(9):checked) .ssc-list > label:nth-of-type(9)::before,
+.ssc-word:has(> input:nth-of-type(10):checked) .ssc-list > label:nth-of-type(10)::before,
+.ssc-word:has(> input:nth-of-type(11):checked) .ssc-list > label:nth-of-type(11)::before,
+.ssc-word:has(> input:nth-of-type(12):checked) .ssc-list > label:nth-of-type(12)::before,
+.ssc-word:has(> input:nth-of-type(13):checked) .ssc-list > label:nth-of-type(13)::before,
+.ssc-word:has(> input:nth-of-type(14):checked) .ssc-list > label:nth-of-type(14)::before,
+.ssc-word:has(> input:nth-of-type(15):checked) .ssc-list > label:nth-of-type(15)::before,
+.ssc-word:has(> input:nth-of-type(16):checked) .ssc-list > label:nth-of-type(16)::before { visibility: visible; }
+
+/* At its usual, a word hides until the sentence is pointed at or focused; Tab still reaches it */
+.slide-select-css:not(:hover, :focus-within, .ssc-show-all) .ssc-word:not(.ssc-always, .ssc-view):has(> input[checked]:checked) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.slide-select-css:not(:hover, :focus-within, .ssc-show-all) .ssc-word:not(.ssc-always, .ssc-view):has(> input[checked]:checked) + .ssc-word::after { content: none; }
+
+.slide-select-css:has(fieldset:disabled) { opacity: 0.5; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ssc-choice { transition-property: opacity, color, visibility; }
+  .ssc-list { transition: none; }
+}

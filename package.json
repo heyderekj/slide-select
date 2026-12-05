@@ -14,12 +14,14 @@
     "./element": {
       "types": "./dist/element.d.ts",
       "import": "./dist/element.js"
-    }
+    },
+    "./slide-select.css": "./src/slide-select.css"
   },
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "src/slide-select.css"
   ],
   "scripts": {
     "build": "tsc",
@@ -53,5 +55,6 @@
   },
   "sideEffects": [
     "./dist/index.js"
-  ]
+  ],
+  "style": "./src/slide-select.css"
 }
