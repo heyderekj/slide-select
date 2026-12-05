@@ -54,6 +54,7 @@ For one word, put the options straight inside it. It takes part in forms by its 
 - The option marked `selected` is the word's **usual**: where `Home` and `reset()` take it.
 - A word at its usual hides until the sentence is pointed at or focused. `data-always` on a select keeps it showing; `show-all` on the element keeps every word showing.
 - `data-view` marks the word that names where you are. It always shows, and a press opens every choice in a list.
+- `data-order` on a view word lets each visitor drag its list into their own order and pin choices above a line. The roll and the swipe follow that order. It's kept in `localStorage` under `slide-select:order:<key>`, where the key is the attribute's value, or else the word's name.
 - `slot="lead"` leads the sentence: a name, an icon. A lead with text gets a hairline after it.
 
 ### How it moves
@@ -63,7 +64,7 @@ For one word, put the options straight inside it. It takes part in forms by its 
 - While the sentence is open it holds still: a `data-view` word keeps the room of its widest choice, the sentence never shrinks, and the wheel stays with the word you were rolling until you point at another. It eases back to fit when it closes.
 - Press to step on, press a peek to roll to it, or drag up and down to scrub.
 - A finger presses a word and its choices drop under it: slide to one and let go. A quick tap steps.
-- ↑ ↓ roll, ← → move between words, Enter steps (or opens a view's list), Home goes back to the usual, Esc cancels a roll or closes, and typing jumps (5+ choices).
+- ↑ ↓ roll, ← → move between words, Enter steps (or opens a view's list, where ⌥↑ ⌥↓ move a choice in a `data-order` list), Home goes back to the usual, Esc cancels a roll or closes, and typing jumps (5+ choices).
 
 ## Events
 
@@ -72,6 +73,7 @@ For one word, put the options straight inside it. It takes part in forms by its 
 | `input` | Each time a word moves, settled or not, while rolling. | `{ name, value, label, how }` |
 | `change` | Once a word's choice settles, 250ms after the last move (at once for a press on a peek, a pick from a list, or a finger). | `{ name, value, label, how }` |
 | `peek` | A pointer resting on a word opened its peeks. | `{ name, value }` |
+| `order` | A visitor dragged or pinned a choice in a `data-order` list. | `{ name, order, pins }` |
 | `toggle` | The sentence opened or closed. Read `el.open`. | |
 
 `how` says what moved it: `wheel`, `press`, `peek`, `drag`, `key`, `type`, `touch`, `list`, `reset` or `api`.
@@ -136,7 +138,8 @@ Colors default to `light-dark()` pairs, so they follow the page's `color-scheme`
 | `choice` | A row of the drum. | `current`, `peek`, `usual` |
 | `chevron` | The arrow beside a peek. | |
 | `position`, `dot`, `track`, `thumb` | Where you are: dots for 5 choices or fewer, a track for more. | `current` on a dot |
-| `list`, `list-option`, `check` | Every choice of a view word, after a press. | `active`, `selected` on an option |
+| `list`, `list-option`, `check` | Every choice of a view word, after a press. | `active`, `selected`, `pinned` on an option |
+| `pin`, `list-separator`, `list-hint` | In a `data-order` list: a row's pin, the line under the pins, and its hint. | `pinned` on a pin |
 | `fan`, `fan-option` | A finger's list, while it's down. | `active`, `selected` on an option |
 
 Match a state by naming both: `::part(word hot)`. The element also has a `:state(open)` custom state where the browser supports it.
