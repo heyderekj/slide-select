@@ -405,7 +405,12 @@ function mount(root: ShadowRoot, host: HTMLElement, specs: Spec[], label: string
     // The pill grows and shrinks to what it says when it opens and closes, rather than jumping.
     const now = pill.getBoundingClientRect().width;
     if (open !== wasOpen && pillWidth && Math.abs(pillWidth - now) > 1 && !reduced()) {
-      pill.animate([{ width: `${pillWidth}px` }, { width: `${now}px` }], { duration: 180, easing: 'cubic-bezier(.25,1,.5,1)' });
+      // Growing, the words keep their full width and the edge uncovers them, so none squeezes and springs back.
+      const growing = now > pillWidth;
+      pill.classList.toggle('is-growing', growing);
+      const grow = pill.animate([{ width: `${pillWidth}px` }, { width: `${now}px` }], { duration: 180, easing: 'cubic-bezier(.25,1,.5,1)' });
+      const done = () => pill.classList.remove('is-growing');
+      grow.finished.then(done, done);
     }
     const toggled = open !== wasOpen;
     wasOpen = open;
