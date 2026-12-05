@@ -7,9 +7,13 @@
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    "." : {
+    ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./element": {
+      "types": "./dist/element.d.ts",
+      "import": "./dist/element.js"
     }
   },
   "files": [
@@ -20,6 +24,7 @@
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
+    "demo": "tsc && npx --yes serve . -l 5173",
     "prepublishOnly": "npm run build"
   },
   "keywords": [
@@ -44,6 +49,9 @@
   },
   "homepage": "https://heyderekj.com/slideselect",
   "devDependencies": {
-    "typescript": "^5.6.0"
-  }
+    "typescript": "^5.9.3"
+  },
+  "sideEffects": [
+    "./dist/index.js"
+  ]
 }
