@@ -212,6 +212,10 @@ function mount(root: ShadowRoot, host: HTMLElement, specs: Spec[], label: string
   let listed: { key: string; el: HTMLElement; at: number; anchor: HTMLElement; keyboard: boolean } | null = null;
   let wasOpen = false;
   let pillWidth = 0;
+  /** The widest the open sentence has been: open, it only grows, so nothing slides under the pointer. */
+  let widest = 0;
+  /** The word the wheel last rolled keeps the wheel until the pointer moves to another word. */
+  let stick: string | null = null;
 
   const isOpen = () => hover.open || focusKey !== null || held !== null;
   const hot = () => {
@@ -253,7 +257,12 @@ function mount(root: ShadowRoot, host: HTMLElement, specs: Spec[], label: string
     parts(w.el, 'word', { hot: isHot, set, view: w.view, pending: w.shown !== null });
     w.el.setAttribute('aria-valuenow', String(i + 1));
     w.el.setAttribute('aria-valuetext', text);
-    w.sizer.textContent = text;
+    // A view holds the room of its widest choice while the sentence is open, so rolling it never
+    // moves the words after it under the pointer. It fits its choice again once the sentence closes.
+    const holdRoom = open && w.view && n > 1;
+    w.sizer.classList.toggle('is-holding', holdRoom);
+    if (holdRoom) w.sizer.innerHTML = w.options.map((o) => `<span>${esc(o.label)}</span>`).join('');
+    else w.sizer.textContent = text;
     // Unclip the drum the moment the word peeks; clip it again once its peeks have faded.
     stop(w.clip);
     if (isHot) w.slot.classList.remove('is-clipped');
@@ -300,11 +309,11 @@ function mount(root: ShadowRoot, host: HTMLElement, specs: Spec[], label: string
 
     // Keep the hit area steady while rolling, then ease the slot to the settled width.
     w.slot.getAnimations().forEach((a) => a.cancel());
-    w.slot.style.width = w.lockedWidth !== undefined ? `${w.lockedWidth}px` : '';
+    w.slot.style.width = w.lockedWidth !== undefined && !holdRoom ? `${w.lockedWidth}px` : '';
     const was = w.measured;
     const now = w.slot.getBoundingClientRect().width;
     w.measured = hidden ? 0 : now;
-    if (w.lockedWidth === undefined && was && !hidden && Math.abs(was - now) > 0.5 && !reduced()) {
+    if ((w.lockedWidth === undefined || holdRoom) && was && !hidden && Math.abs(was - now) > 0.5 && !reduced()) {
       w.slot.animate([{ width: `${was}px` }, { width: `${now}px` }], { duration: 180, easing: 'cubic-bezier(.25,1,.5,1)' });
     }
   }
@@ -315,6 +324,14 @@ function mount(root: ShadowRoot, host: HTMLElement, specs: Spec[], label: string
     parts(pill, 'base', { open });
     const row = parseFloat(getComputedStyle(pill).fontSize) * ROW;
     words.forEach((w) => drawWord(w, row));
+    pill.style.minWidth = '';
+    if (open) {
+      widest = Math.max(widest, pill.getBoundingClientRect().width);
+      pill.style.minWidth = `${widest}px`;
+    } else {
+      widest = 0;
+      stick = null;
+    }
     // The pill grows and shrinks to what it says when it opens and closes, rather than jumping.
     const now = pill.getBoundingClientRect().width;
     if (open !== wasOpen && pillWidth && Math.abs(pillWidth - now) > 1 && !reduced()) {
@@ -601,6 +618,7 @@ function mount(root: ShadowRoot, host: HTMLElement, specs: Spec[], label: string
     if (e.pointerType === 'touch') return;
     const key = wordAt(e);
     if (!key) return;
+    if (stick && stick !== key && (e.movementX || e.movementY)) stick = null;
     pointed = key;
     if (hover.open && key !== hover.key) {
       hover = { open: true, key };
@@ -725,7 +743,8 @@ function mount(root: ShadowRoot, host: HTMLElement, specs: Spec[], label: string
         pageSwipe = e.timeStamp;
         return;
       }
-      const key = wordAt(e) ?? hot() ?? pointed ?? wheel?.key ?? null;
+      const stuck = stick && get(stick) ? stick : null;
+      const key = stuck ?? wordAt(e) ?? hot() ?? pointed ?? wheel?.key ?? null;
       const w = key ? get(key) : undefined;
       e.preventDefault();
       if (!key || !w || w.options.length < 2) return;
@@ -767,6 +786,7 @@ function mount(root: ShadowRoot, host: HTMLElement, specs: Spec[], label: string
       }
       g.stepped = true;
       g.steppedAt = e.timeStamp;
+      stick = key;
       lean(key, 0);
       step(key, direction, 'wheel');
     },

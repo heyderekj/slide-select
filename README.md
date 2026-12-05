@@ -60,6 +60,7 @@ For one word, put the options straight inside it. It takes part in forms by its 
 
 - Hover a word and its neighbors peek above and below after 150ms.
 - A wheel notch or trackpad swipe that **starts on a word** rolls it one step. A swipe that was already scrolling the page passes over without rolling, until it rests. Whatever the component takes, it takes whole: it never scrolls the page or a box around it, and its waiting choices are clipped while it rests so they never give a scroll box room to scroll.
+- While the sentence is open it holds still: a `data-view` word keeps the room of its widest choice, the sentence never shrinks, and the wheel stays with the word you were rolling until you point at another. It eases back to fit when it closes.
 - Press to step on, press a peek to roll to it, or drag up and down to scrub.
 - A finger presses a word and its choices drop under it: slide to one and let go. A quick tap steps.
 - ↑ ↓ roll, ← → move between words, Enter steps (or opens a view's list), Home goes back to the usual, Esc cancels a roll or closes, and typing jumps (5+ choices).

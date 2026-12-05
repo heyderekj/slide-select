@@ -76,6 +76,8 @@ export const styles = /* css */ `
 .chip.has-roll { right: -0.5em; }
 .word.is-hot .chip { opacity: 1; }
 .sizer { display: inline-block; visibility: hidden; line-height: 1.5714em; }
+.sizer.is-holding { display: inline-grid; }
+.sizer.is-holding > span { grid-area: 1 / 1; }
 
 .choice {
   position: absolute; top: 50%; left: 0.4286em;
